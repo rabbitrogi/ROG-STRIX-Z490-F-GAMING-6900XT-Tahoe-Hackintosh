@@ -267,6 +267,30 @@ No single (csr, boot-args) pair satisfies both — scoping the kext per-OS canno
 
 ---
 
+---
+
+## Pit 19: The One-Time First-Boot Hang Is the auxKC Settle — Not a Config Bug / 首启一次性卡死 = 内核集合结算，非配置缺陷
+
+**Symptom / 症状**: On a fresh install (or right after a point update), the **first boot after swapping install→daily config hangs once** mid-verbose; one power-cycle and it boots permanently clean. Observed three independent times: 26.6.2 clean-install validation (2 self-reboots → 3rd boot OK), 26.7.4 point upgrade (1 hang → clean), 26.7.5 fresh install (1 hang → clean + OCLP auto-patch + bidirectional AirDrop). / 换日常 config 后的第一次启动在滚码中卡死一次，重启即愈。三次独立事件同模式：26.6.2 验证装、26.7.4 升级、26.7.5 全新装。
+
+**Forensics / 取证**（IMG_8648, OCR）: the freeze sits in the **auxiliary kernel collection loading** phase:
+
+```
+KextLog: Loading flex KC from file /Library/KernelCollections/AuxiliaryKernelExtensions.kc
+KextLog: Collection UUID matches with loaded KCs.
+KextLog: kernelmanagerd is not active
+```
+
+…with the WiFi stack fully alive just above (awdl0 Link Up, AirPort.BrcmNIC active, full 5GHz channel list), TRM enrollment running normally (`eraseInstall=YES`), and **no panic**. / 冻结在 auxKC 加载阶段；WiFi 栈全活、无 panic。
+
+**Root cause / 根因**（evidence-backed theory, mechanism not fully proven / 证据支持的理论，机理未定证）: the first boot on a fresh/changed kext set triggers the **auxKC rebuild/personalization** — the flex-KC load racing `kernelmanagerd` (which manages collections) can hang once; the next boot reuses the settled collection and is clean forever. This is macOS lifecycle housekeeping, not a configuration defect — a config defect would kill **every** boot (like the AMFIPass lottery), not exactly once and then never again. / 换 kext 组后的首启要重建辅助内核集合——flex KC 与 kernelmanagerd 的竞态偶发卡死一次，结算完即永久干净。这是生命周期仪式，不是配置缺陷——配置缺陷会每次都死（如 AMFIPass 抽签），不会只死一次。
+
+**Fix / 解法**: **Power-cycle once.** Do NOT modify the daily config to "fix" this. Only if it recurs BEYOND the first boot should it be treated as a real problem. / 重启一次即可。**不要为了它去改 config**——只有首启之后还反复出现才算真故障。
+
+**Lesson / 教训**: distinguish one-time lifecycle events from persistent config defects. "Three events, same freeze point, all self-resolved" = lifecycle. The auxKC settle is the expected price of the kext-set change — treat it as a documented expectation, not a flaw. / 区分一次性生命周期事件与持续性配置缺陷：三次事件同一冻结点且全部自愈 = 生命周期。auxKC 结算是换 kext 组的既定代价——写进预期，别当缺陷。
+
+---
+
 ## Bonus Fix: Hidden-Network Auto-Join Priority / 附：隐藏网络自动加入优先级
 
 **Symptom / 症状**: Mac always auto-joins the visible `BlizzardNew-5G` instead of the hidden preferred SSID, even after manually joining the hidden one (the join log even records `UserPreferredNetworkNames`). / 明明手动连过隐藏网络（日志都记了偏好），还是总连可见网络。

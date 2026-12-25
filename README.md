@@ -1,8 +1,8 @@
 # ASUS ROG STRIX Z490-F GAMING + RX 6900 XT — macOS Tahoe 26 Hackintosh
 
-**English** · A fully working OpenCore 1.0.7 EFI and a field-tested installation guide for macOS Tahoe 26.6.2 on the ASUS ROG STRIX Z490-F GAMING with i9-10900K, Radeon RX 6900 XT and BCM943602CS WiFi card. **WiFi + AirDrop both fully working** via a hybrid formula (EFI-injected legacy WiFi stack + OCLP root-patched frameworks + AMFIPass under SIP `0xFFFF`), after every off-the-shelf root patcher failed on 26.6.2. Features a dual-config architecture (installer-safe minimal config + full daily config) and a complete troubleshooting chronicle covering every failure mode hit during bring-up.
+**English** · A fully working OpenCore 1.0.7 EFI and a field-tested installation guide for macOS Tahoe 26.x on the ASUS ROG STRIX Z490-F GAMING with i9-10900K, Radeon RX 6900 XT and BCM943602CS WiFi card. **WiFi + AirDrop both fully working** via a hybrid formula (EFI-injected legacy WiFi stack + OCLP root-patched frameworks + AMFIPass under SIP `0xFFFF`), after every off-the-shelf root patcher failed on 26.6.2. **Verified on 26.6.2, 26.7.4 and 26.7.5.** Features a dual-config architecture (installer-safe minimal config + full daily config) and a complete troubleshooting chronicle covering every failure mode hit during bring-up.
 
-**中文** · 本仓库提供一套完整可用的 OpenCore 1.0.7 EFI 和经过实战验证的安装指南，用于在 ASUS ROG STRIX Z490-F GAMING（i9-10900K + RX 6900 XT + BCM943602CS 无线网卡）上安装 macOS Tahoe 26.6.2。**WiFi 与 AirDrop 双全通**——在 26.6.2 上所有现成 root patch 工具全部失效后，用"EFI 注入旧驱动栈 + OCLP 框架补丁 + SIP `0xFFFF` 下的 AMFIPass"混合配方达成。核心设计是"双 config 架构"（安装期最小化配置 + 日常全量配置），并附完整踩坑实录。
+**中文** · 本仓库提供一套完整可用的 OpenCore 1.0.7 EFI 和经过实战验证的安装指南，用于在 ASUS ROG STRIX Z490-F GAMING（i9-10900K + RX 6900 XT + BCM943602CS 无线网卡）上安装 macOS Tahoe 26.x。**WiFi 与 AirDrop 双全通**——在 26.6.2 上所有现成 root patch 工具全部失效后，用"EFI 注入旧驱动栈 + OCLP 框架补丁 + SIP `0xFFFF` 下的 AMFIPass"混合配方达成。**已在 26.6.2、26.7.4、26.7.5 三版本实测验证。**核心设计是"双 config 架构"（安装期最小化配置 + 日常全量配置），并附完整踩坑实录。
 
 ---
 
@@ -14,7 +14,7 @@
 
 1. **先改序列号** — 两个 plist 都要改（`PlatformInfo → Generic`）：用 [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) 选 `MacPro7,1` 生成，填入 `SystemSerialNumber` / `SystemUUID` / `MLB`。ROM 随便一个 6 字节 MAC。
 2. **装系统** — EFI 里放 `config.plist`（安装版，5 kext），一路装完。USB 不稳就插主板后置 USB 2.0 口。
-3. **装完换 config** — `config-postinstall.plist` 覆盖 `config.plist`，重启。此时能进系统但 WiFi 还不通——正常，还差最后一步。
+3. **装完换 config** — `config-postinstall.plist` 覆盖 `config.plist`，重启。此时能进系统但 WiFi 还不通——正常，还差最后一步。**首启若卡死一次，电源重启即愈**（坑 19 的 auxKC 结算，非故障）。
 4. **打 WiFi 补丁** — 下载 [OCLP-Mod](https://github.com/laobamac/OCLP-Mod)，运行 → Post-Install Root Patch → 重启。
 5. **完成** — WiFi / AirDrop 双向 / DRM（Netflix）/ 蓝牙（AirPods）全部可用，双系统切换**无需清 NVRAM**。
 
@@ -39,7 +39,7 @@
 
 | Feature / 功能 | Status | Notes / 说明 |
 |---|---|---|
-| macOS Tahoe 26.6.2 | ✅ Running | SMBIOS MacPro7,1 (natively supported) |
+| macOS Tahoe 26.6.2 / 26.7.4 / 26.7.5 | ✅ Running (all three verified / 三版本实测) | SMBIOS MacPro7,1 (natively supported) |
 | GPU acceleration / 显卡加速 | ✅ | Native Navi 21 + WhateverGreen 1.7.0 (daily config) |
 | Ethernet / 有线网络 | ✅ | Works during install too (AEA personalization requires it) |
 | Audio / 音频 | ✅ | AppleALC 1.9.7, layout-id 1 |
@@ -109,9 +109,9 @@ So: install with the minimal config (5 kexts), swap to the full config (15 kexts
 | SIP (`csr-active-config`) | `0x0803` (install-time root-patch-friendly floor, field-tested) | `0xFFFF` (fully off — required by the WiFi+AirDrop route / 全关，WiFi+AirDrop 路线所需) |
 | WhateverGreen | ❌ | ✅ |
 
-## WiFi + AirDrop on Tahoe 26.6.2 — The Winning Formula / 制胜配方
+## WiFi + AirDrop on Tahoe 26.6.2–26.7.5 — The Winning Formula / 制胜配方
 
-**EN:** BCM94360-class cards are dead on Tahoe 26.6.2: every root patcher (OCLP-Plus, OCLP-Mod, WiFi Patcher Pro) fails because their shared enabler AMFIPass 1.4.1 loses a race against AMFI on every boot (pit 13), `amfi=*` boot-args no longer bypass library validation, and `kmutil` refuses to admit unsigned kexts into the kernel collection at all. The formula that finally works — **WiFi and AirDrop both fully functional, one of the very few confirmed AirDrop-working Tahoe 26.6.2 hackintosh builds**:
+**EN:** BCM94360-class cards are dead on Tahoe 26.6.2: every root patcher (OCLP-Plus, OCLP-Mod, WiFi Patcher Pro) fails because their shared enabler AMFIPass 1.4.1 loses a race against AMFI on every boot (pit 13), `amfi=*` boot-args no longer bypass library validation, and `kmutil` refuses to admit unsigned kexts into the kernel collection at all. The formula that finally works — **WiFi and AirDrop both fully functional, one of the very few confirmed AirDrop-working Tahoe 26 hackintosh builds (verified on 26.6.2, 26.7.4, 26.7.5)**:
 
 | Layer / 层 | What / 内容 |
 |---|---|

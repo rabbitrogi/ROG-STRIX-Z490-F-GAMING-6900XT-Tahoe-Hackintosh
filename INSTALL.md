@@ -108,7 +108,7 @@ sudo cp /Volumes/EFI/EFI/OC/config-postinstall.plist /Volumes/EFI/EFI/OC/config.
 
 Reboot → GPU acceleration, ethernet, Bluetooth (native), full USB live. Onboard audio stays off by default in this build (AirPods/DP-monitor audio work; re-enable AppleALC + `alcid=` if you need rear jacks). / 重启后显卡加速、有线网卡、蓝牙（原生）、USB 全速恢复。本构建默认不开板载音频（AirPods/DP 音频可用；需要背板口就启用 AppleALC + `alcid=`）。
 
-> **Expect 1–3 automatic reboots on this first daily-config boot** — first-boot housekeeping (cryptex/Preboot maintenance), benign and self-resolving. Observed twice in the clean-install validation run: system rebooted itself mid-verbose twice, reached desktop on the third attempt. / **首次以日常 config 启动会自动重启 1–3 次**——首启维护（cryptex/Preboot），良性自愈。干净安装验证中实测两次。
+> **Expect 1–3 automatic reboots (or one hang needing a power-cycle) on this first daily-config boot** — the auxKC rebuild with the new kext set, benign and self-resolving. Observed on 26.6.2 (2 self-reboots), 26.7.4 (1 hang), 26.7.5 (1 hang) — see pit 19 for the photo evidence and mechanism. / **首次以日常 config 启动可能自动重启 1–3 次或卡死一次（电源重启即愈）**——新 kext 组的 auxKC 重建，良性自愈。26.6.2/26.7.4/26.7.5 三次实证，见坑 19 的照片证据与机制。
 
 ## Step 6: WiFi + AirDrop via the Hybrid Formula / 第 6 步：WiFi + AirDrop（混合配方）
 
