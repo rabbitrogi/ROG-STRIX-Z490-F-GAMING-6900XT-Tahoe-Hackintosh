@@ -114,7 +114,7 @@ Reboot → GPU acceleration, ethernet, Bluetooth (native), full USB live. Onboar
 
 The daily config already EFI-injects the legacy kernel WiFi stack (IOSkywalkFamily 1.0 + IO80211FamilyLegacy + the **AirPortBrcmNIC plugin entry**, native Skywalk blocked) alongside AMFIPass under SIP `0xFFFF`. The only missing half is the userspace — the patched frameworks: / 日常 config 已 EFI 注入旧内核 WiFi 栈（含 AirPortBrcmNIC 插件条目、屏蔽原生 Skywalk）+ AMFIPass + SIP `0xFFFF`。只缺用户态那半——补丁框架：
 
-1. Get [OCLP-Mod](https://github.com/laobamac/OCLP-Mod) — ethernet already works (or copy the app over from another install). / 拿到 OCLP-Mod——有线网此时可用（或从另一系统拷贝 app）。
+1. Get [OpenCore Legacy Patcher 3.0.0-rc.5](https://github.com/dortania/OpenCore-Legacy-Patcher/releases/tag/3.0.0-rc.5) (official, verified on 26.7.5) — ethernet already works (or copy the app over from another install). / 拿到官方 OCLP 3.0.0-rc.5（26.7.5 实证）——有线网此时可用（或从另一系统拷贝 app）。
 2. Run it → **Post-Install Root Patch** → reboot when prompted. / 运行 → Post-Install Root Patch → 按提示重启。
 3. WiFi toggle now works — join your network (hidden network: Other → type SSID). / WiFi 开关恢复——加入网络（隐藏网络：其他→输入 SSID）。
 
@@ -148,7 +148,7 @@ First prescription: **Apple ID sign-out → sign-in → REBOOT → wait 10 min**
 
 ## Maintenance / 日常维护
 
-- **Before macOS point updates / 小版本更新前**: revert root patches in OCLP-Mod (Revert Root Patches) → update → re-patch;
+- **Before macOS point updates / 小版本更新前**: revert root patches in OCLP (Revert Root Patches) → update → re-patch;
 - **OC / kext updates**: mount ESP (`sudo diskutil mount`), replace files; always run [ocvalidate](https://github.com/acidanthera/OpenCorePkg/releases) on modified configs;
 - **Switching OSes / 双系统切换**: no NVRAM reset needed — the config's Delete+Add pins boot-args/SIP per boot. / 无需清 NVRAM——config 的 Delete+Add 每次启动固化生效；
 - **AirDrop receive goes silent / AirDrop 接收失效**: Apple ID re-login + reboot (pit 17) before touching anything else. / 先重登 Apple ID + 重启（坑 17），别急着动别的；

@@ -15,7 +15,7 @@
 1. **先改序列号** — 两个 plist 都要改（`PlatformInfo → Generic`）：用 [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) 选 `MacPro7,1` 生成，填入 `SystemSerialNumber` / `SystemUUID` / `MLB`。ROM 随便一个 6 字节 MAC。
 2. **装系统** — EFI 里放 `config.plist`（安装版，5 kext），一路装完。USB 不稳就插主板后置 USB 2.0 口。
 3. **装完换 config** — `config-postinstall.plist` 覆盖 `config.plist`，重启。此时能进系统但 WiFi 还不通——正常，还差最后一步。**首启若卡死一次，电源重启即愈**（坑 19 的 auxKC 结算，非故障）。
-4. **打 WiFi 补丁** — 下载 [OCLP-Mod](https://github.com/laobamac/OCLP-Mod)，运行 → Post-Install Root Patch → 重启。
+4. **打 WiFi 补丁** — 下载 [OpenCore Legacy Patcher 3.0.0-rc.5](https://github.com/dortania/OpenCore-Legacy-Patcher/releases/tag/3.0.0-rc.5)（官方，Tahoe 支持），安装并运行 → Post-Install Root Patch → 重启。备选：OCLP-Mod 也可用（坑 14 时代的验证路线）。
 5. **完成** — WiFi / AirDrop 双向 / DRM（Netflix）/ 蓝牙（AirPods）全部可用，双系统切换**无需清 NVRAM**。
 
 就这 5 步。装完想看门道或遇到问题，再去读 [INSTALL.md](INSTALL.md) 和 [INSTALL-LOG.md](INSTALL-LOG.md)（16 坑全记录）。
@@ -45,7 +45,7 @@
 | Audio / 音频 | ✅ | AppleALC 1.9.7, layout-id 1 |
 | USB | ✅ | Custom USBMap, Tahoe dual-format keys |
 | Sensors / 传感器 | ✅ | VirtualSMC suite + SMCRadeonSensors |
-| WiFi / BT | ✅ **WiFi + AirDrop** | EFI injection (Skywalk 1.0 + IO80211FamilyLegacy + AirPortBrcmNIC, native Skywalk blocked) + OCLP-Mod framework patches + AMFIPass + SIP `0xFFFF` + `ipc_control_port_options=0` — see INSTALL-LOG pit 14 / EFI 注入 + 框架补丁混合路线，见实录坑 14 |
+| WiFi / BT | ✅ **WiFi + AirDrop** | EFI injection (Skywalk 1.0 + IO80211FamilyLegacy + AirPortBrcmNIC, native Skywalk blocked) + OCLP 3.0.0-rc.5 framework patches + AMFIPass + SIP `0xFFFF` + `ipc_control_port_options=0` — see INSTALL-LOG pit 14 / EFI 注入 + 框架补丁混合路线，见实录坑 14 |
 | AirDrop | ✅ **Both directions / 双向** | Send AND receive verified (photo transfer iPhone↔Mac). Requires: no `revpatch=sbvmm` in daily boot-args (pit 16) + the WiFi formula above; if receive ever goes silent → Apple ID re-login + reboot (pit 17) / 发送与接收均验证；日常 boot-args 禁带 revpatch=sbvmm；接收若静默失效 → 重登 Apple ID + 重启（坑 17） |
 | DRM | ✅ Chrome/Widevine | Netflix verified after dropping the amfi trio (pit 15); Safari/FairPlay untested / 删 amfi 三件套后 Netflix 验证通过；Safari 未测 |
 | Onboard audio / 板载音频 | ➖ Off by default | AppleALC bundled but disabled — audio via AirPods (BT) or DP monitor; re-enable AppleALC if you need rear jacks / 走蓝牙或 DP 音频；需要背板接口自行启用 AppleALC |
@@ -116,7 +116,7 @@ So: install with the minimal config (5 kexts), swap to the full config (15 kexts
 | Layer / 层 | What / 内容 |
 |---|---|
 | Kernel / 内核 | EFI-inject `IOSkywalkFamily` (v1.0) + `IO80211FamilyLegacy` + its **`AirPortBrcmNIC` plugin (must be listed as its own `Kernel→Add` entry — OC does NOT auto-load plugins inside a parent kext!)**, and **Block** native `com.apple.iokit.IOSkywalkFamily` (MinKernel 23.0.0) |
-| Userspace / 用户态 | OCLP-Mod root-patched frameworks (IO80211Old.dylib, WiFiPeerToPeerOld.dylib, LibSystemShim) stay system-side |
+| Userspace / 用户态 | **OCLP 3.0.0-rc.5** root-patched frameworks (IO80211Old.dylib, WiFiPeerToPeerOld.dylib, LibSystemShim) stay system-side — verified with the official patcher on 26.7.5; OCLP-Mod is the alternative |
 | AMFI | `AMFIPass.kext` + `-amfipassbeta`, under **SIP `csr-active-config=0xFFFF`** — **do NOT add `amfi=0x80`/`amfi_get_out_of_my_way`/`cs_enforcement_disable`**: they nuke AMFI entirely and kill DRM (pit 15) while AMFIPass under SIP-off already covers the frameworks |
 | Daemon compat / 守护进程 | `ipc_control_port_options=0` — patched daemons crash without it on Sonoma+ |
 | Bluetooth / 蓝牙 | **None needed** — an Apple-firmware BCM94360's USB Bluetooth is native on Tahoe 26 (`Vendor ID 0x004C`); BlueToolFixup/BlueWakeFixup bundled but disabled (only third-party-USB-ID cards need them) |
@@ -130,7 +130,7 @@ Why EFI injection + system-side patches don't double-load here (refining pit 12)
 
 This machine runs **one proven EFI per OS** — do NOT attempt to unify them: Sequoia 15.8 and Tahoe 26.6 have conflicting validated requirements (SIP `0x0803` + AMFIPass-without-beta vs `0xFFFF` + AMFIPass-with-beta), and one ESP carries only one global csr/boot-args pair — unification is architecturally impossible under OpenCore's per-ESP NVRAM model (full requirement-proof and the forensic saga in pit 18). / 本机最终架构为**一盘一 EFI**，别尝试统一：两系统的验证解在全局变量上同时互斥，一个 ESP 只有一份全局 csr/boot-args——OpenCore 的 NVRAM 模型下无解（完整证明与取证过程见坑 18）。
 
-**Alternative / 备选路线 (no AirDrop):** [AppleBCMWLANCompanion](https://github.com/0xFireWolf/AppleBCMWLANCompanion) drives the card through Apple's *native* stack — full-speed WiFi, **SIP fully on, no patches, no AMFIPass** — but no AirDrop. Kext stays bundled; disable the 4 EFI WiFi entries + AMFIPass, enable BCMC, set SIP `0x0000`, add `wlan.pcie.detectsabotage=0`, and skip the OCLP-Mod patch step. / BCMC 路线：满速 WiFi、SIP 全开、零补丁，但无 AirDrop。kext 仍在仓库中。
+**Alternative / 备选路线 (no AirDrop):** [AppleBCMWLANCompanion](https://github.com/0xFireWolf/AppleBCMWLANCompanion) drives the card through Apple's *native* stack — full-speed WiFi, **SIP fully on, no patches, no AMFIPass** — but no AirDrop. Kext stays bundled; disable the 4 EFI WiFi entries + AMFIPass, enable BCMC, set SIP `0x0000`, add `wlan.pcie.detectsabotage=0`, and skip the root-patch step. / BCMC 路线：满速 WiFi、SIP 全开、零补丁，但无 AirDrop。kext 仍在仓库中。
 
 ## Software Versions / 软件版本清单
 
@@ -147,6 +147,7 @@ This machine runs **one proven EFI per OS** — do NOT attempt to unify them: Se
 | SMCRadeonSensors | 2.4.0 | Replaces RadeonSensor+SMCRadeonGPU / 取代旧双 kext |
 | RestrictEvents | 1.1.6 | **Critical for Tahoe install** (`revpatch=sbvmm`) — **but strip it from the daily config or AirDrop receive dies** (pit 16) / **安装关键**，但日常 config 必须去掉该参数 |
 | AMFIPass | 1.4.1 | Final release (upstream repo deleted). Under SIP `0xFFFF` it loads reliably and its race (pit 13) stops being fatal / SIP 全关下稳定加载，竞态不再致命 |
+| OpenCore Legacy Patcher (OCLP) | **3.0.0-rc.5** | **Verified patcher for 26.7.5** — official Tahoe support; OCLP-Mod is the alternative / **26.7.5 的实证补丁器**——官方 Tahoe 支持；OCLP-Mod 为备选 |
 | IO80211FamilyLegacy + AirPortBrcmNIC + IOSkywalkFamily | OCLP payload originals | EFI-injected kernel WiFi stack / EFI 注入的内核 WiFi 栈 |
 | BlueToolFixup + BlueWakeFixup | 2.7.2 | **Bundled but disabled** — Apple-firmware BCM94360 Bluetooth is native on Tahoe; enable only for third-party-USB-ID cards / 苹果固件卡原生免驱，仅第三方卡需要 |
 | USBMap | Custom / 定制 | Dual-format keys (Sequoia + Tahoe) / 双格式键名 |
@@ -190,6 +191,7 @@ Reference manuals (ASUS official, local copies in `docs/`, untracked): [User Man
 - [Acidanthera](https://github.com/acidanthera) — OpenCore, Lilu, WhateverGreen, AppleALC, VirtualSMC, RestrictEvents, NVMeFix, BrcmPatchRAM
 - [Dortania](https://dortania.github.io/) — OpenCore guides & Tahoe notes
 - [0xFireWolf/AppleBCMWLANCompanion](https://github.com/0xFireWolf/AppleBCMWLANCompanion) — the alternative native-driver WiFi route (WiFi-only, SIP-on) / 备选原生 WiFi 路线
+- [dortania/OpenCore-Legacy-Patcher](https://github.com/dortania/OpenCore-Legacy-Patcher) — official OCLP 3.0.0-rc.5, verified patcher for Tahoe 26.7.5 / 官方 OCLP 3.0.0-rc.5，26.7.5 实证补丁器
 - [OCLP-Plus (YBronst)](https://github.com/YBronst/OCLP-Plus) / [OCLP-Mod (laobamac)](https://github.com/laobamac/OCLP-Mod) — Tahoe root patchers; OCLP-Mod's framework patches are one half of the final AirDrop formula / 其框架补丁是最终 AirDrop 配方的一半（另一半是 EFI 注入）
 - [ChefKissInc/SMCRadeonSensors](https://github.com/ChefKissInc/SMCRadeonSensors) — AMD GPU sensors
 - [corpnewt](https://github.com/corpnewt) — USBMap, GenSMBIOS
