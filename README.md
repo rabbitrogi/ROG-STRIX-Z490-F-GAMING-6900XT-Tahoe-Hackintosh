@@ -15,7 +15,7 @@
 1. **先改序列号** — 两个 plist 都要改（`PlatformInfo → Generic`）：用 [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) 选 `MacPro7,1` 生成，填入 `SystemSerialNumber` / `SystemUUID` / `MLB`。ROM 随便一个 6 字节 MAC。
 2. **装系统** — EFI 里放 `config.plist`（安装版，5 kext），一路装完。USB 不稳就插主板后置 USB 2.0 口。
 3. **装完换 config** — `config-postinstall.plist` 覆盖 `config.plist`，重启。此时能进系统但 WiFi 还不通——正常，还差最后一步。**首启若卡死一次，电源重启即愈**（坑 19 的 auxKC 结算，非故障）。
-4. **打 WiFi 补丁** — 下载 [OpenCore Legacy Patcher 3.0.0-rc.5](https://github.com/dortania/OpenCore-Legacy-Patcher/releases/tag/3.0.0-rc.5)（官方，Tahoe 支持），安装并运行 → Post-Install Root Patch → 重启。备选：OCLP-Mod 也可用（坑 14 时代的验证路线）。
+4. **打 WiFi 补丁** — 下载 [OpenCore Legacy Patcher 3.0.0-rc.5](https://github.com/dortania/OpenCore-Legacy-Patcher/releases/tag/3.0.0-rc.5)（官方，Tahoe 支持），安装并运行 → Post-Install Root Patch → 重启。备选：OCLP-Mod 也可用（坑 14 时代的验证路线）。**注意：rc.6 有已知 WiFi 回归（缺 legacycoexd + KDK），勿用——见坑 20。**
 5. **完成** — WiFi / AirDrop 双向 / DRM（Netflix）/ 蓝牙（AirPods）全部可用，双系统切换**无需清 NVRAM**。
 
 就这 5 步。装完想看门道或遇到问题，再去读 [INSTALL.md](INSTALL.md) 和 [INSTALL-LOG.md](INSTALL-LOG.md)（16 坑全记录）。
@@ -147,7 +147,7 @@ This machine runs **one proven EFI per OS** — do NOT attempt to unify them: Se
 | SMCRadeonSensors | 2.4.0 | Replaces RadeonSensor+SMCRadeonGPU / 取代旧双 kext |
 | RestrictEvents | 1.1.6 | **Critical for Tahoe install** (`revpatch=sbvmm`) — **but strip it from the daily config or AirDrop receive dies** (pit 16) / **安装关键**，但日常 config 必须去掉该参数 |
 | AMFIPass | 1.4.1 | Final release (upstream repo deleted). Under SIP `0xFFFF` it loads reliably and its race (pit 13) stops being fatal / SIP 全关下稳定加载，竞态不再致命 |
-| OpenCore Legacy Patcher (OCLP) | **3.0.0-rc.5** | **Verified patcher for 26.7.5** — official Tahoe support; OCLP-Mod is the alternative / **26.7.5 的实证补丁器**——官方 Tahoe 支持；OCLP-Mod 为备选 |
+| OpenCore Legacy Patcher (OCLP) | **3.0.0-rc.5** (recommended) / rc.6 = WiFi regression | **Verified patcher for 26.7.5** — official Tahoe support; OCLP-Mod is the alternative. **Do NOT use rc.6** (WiFi regression: missing legacycoexd + KDK, see pit 20) / **26.7.5 的实证补丁器**——官方 Tahoe 支持；OCLP-Mod 为备选。**rc.6 勿用**（WiFi 回归：缺 legacycoexd + KDK，见坑 20） |
 | IO80211FamilyLegacy + AirPortBrcmNIC + IOSkywalkFamily | OCLP payload originals | EFI-injected kernel WiFi stack / EFI 注入的内核 WiFi 栈 |
 | BlueToolFixup + BlueWakeFixup | 2.7.2 | **Bundled but disabled** — Apple-firmware BCM94360 Bluetooth is native on Tahoe; enable only for third-party-USB-ID cards / 苹果固件卡原生免驱，仅第三方卡需要 |
 | USBMap | Custom / 定制 | Dual-format keys (Sequoia + Tahoe) / 双格式键名 |

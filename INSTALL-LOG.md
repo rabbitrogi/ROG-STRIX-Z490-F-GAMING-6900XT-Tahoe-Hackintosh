@@ -291,6 +291,30 @@ KextLog: kernelmanagerd is not active
 
 ---
 
+---
+
+## Pit 20: OCLP 3.0.0-rc.6 WiFi Regression — Upstream Known Issue / OCLP 3.0.0-rc.6 的 WiFi 回归（上游已知问题）
+
+**Symptom / 症状**: Upgrading from OCLP 3.0.0-rc.5 to **rc.6** breaks WiFi entirely (no interface, no networks). Rolling back to rc.5 restores it. / 从 rc.5 升到 rc.6 后 WiFi 完全失效，回滚 rc.5 即恢复。
+
+**Forensics / 取证**（MacRumors 论坛 page 136 实证链）:
+
+- Multiple users report the identical symptom ("MacBook Pro 12,1... no wifi... had to revert back to RC5") — matching this machine's experience exactly. / 多用户同症状，与本机一致。
+- **Jazzzny (OCLP dev) replied officially**: "For anyone experiencing issues with Wi-Fi after installing RC6, this is because you are not updating OCLP correctly! After ANY OCLP update, you MUST Build and Install OpenCore. Simply installing updated root patches DOES NOT fully update OCLP..." — rc.6 requires the FULL EFI build flow, not just root patches. / rc.6 要求完整 EFI 构建流程，不能只装 root patches。
+- **Patch-set bug**: `567d436 needs the new Wi-Fi coexistence daemon (legacycoexd), but it was still using 2.0.11, which doesn't have it. 2.0.12 adds it.` — rc.6's PatcherSupportPkg 2.0.5 **lacks the required legacycoexd**; nightly 2.0.12 adds it. / rc.6 的 PatcherSupportPkg 2.0.5 缺少 WiFi 补丁必需的共存守护进程 legacycoexd。
+- **KDK missing in rc.6**: rc.5 used KDK; rc.6 dropped it ("KDK was used in the last nightly preceding rc6... Seems no longer so in rc6"). / rc.5 用了 KDK，rc.6 没有。
+- **Audio patch reverted** in rc.6 ("Add updated audio patch" which was just reverted) — rc.6 的音频补丁有问题被回滚。
+
+**Root cause / 根因**: rc.6's patch set is **incomplete and mis-packaged** — missing the legacycoexd daemon the wireless patches depend on, missing KDK, and requiring a full EFI build that many users (including this one) don't perform when "just updating patches". NOT a configuration problem: rc.5 loads the full WiFi stack correctly (verified: IOSkywalkFamily 1.0 + IO80211FamilyLegacy + AirPort.BrcmNIC all loaded). / rc.6 的补丁集不完整：缺 legacycoexd、缺 KDK、且要求完整 EFI 构建。不是配置问题——rc.5 下全部 WiFi kext 正常加载（本会话已验证）。
+
+**Fix / 解法**: **Stay on rc.5** (verified working). If rc.6 is required, follow Jazzzny's full flow (Build and Install OpenCore, not just root patches) — but note rc.6's PatcherSupportPkg 2.0.5 still lacks legacycoexd, so it may still fail; **better to wait for rc.7 or use a nightly with PatcherSupportPkg ≥2.0.12**. / 留在 rc.5（已验证）。若必须用 rc.6，按 Jazzzny 的完整流程（Build and Install OpenCore）——但 rc.6 的包仍缺 legacycoexd，可能还是不行，**建议等 rc.7 或用 PatcherSupportPkg ≥2.0.12 的 nightly**。
+
+**Why no issue / 为什么不用开 issue**: upstream already reported by multiple users, Jazzzny replied, nightly already fixed (PatcherSupportPkg 2.0.12 adds legacycoexd). Our role: record and propagate the known regression so users of this repo don't step on it. / 上游已有多个报告、开发者已回复、nightly 已修复。我们的职责是记录并传播这个已知回归，让用本 repo 的人不踩坑。
+
+**Lesson / 教训**: verify upstream regression reports before upgrading the patcher; a working config on rc.5 is not a reason to assume rc.6 will also work. And when WiFi dies after a patcher update, check upstream first — it may be a known regression, not your config. / 升级补丁器前先查上游回归报告；rc.5 能用不代表 rc.6 也能用。WiFi 在补丁器更新后失效，先查上游——可能是已知回归，不是配置问题。
+
+---
+
 ## Bonus Fix: Hidden-Network Auto-Join Priority / 附：隐藏网络自动加入优先级
 
 **Symptom / 症状**: Mac always auto-joins the visible `BlizzardNew-5G` instead of the hidden preferred SSID, even after manually joining the hidden one (the join log even records `UserPreferredNetworkNames`). / 明明手动连过隐藏网络（日志都记了偏好），还是总连可见网络。

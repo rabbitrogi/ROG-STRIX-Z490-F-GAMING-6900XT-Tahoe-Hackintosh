@@ -115,6 +115,7 @@ Reboot → GPU acceleration, ethernet, Bluetooth (native), full USB live. Onboar
 The daily config already EFI-injects the legacy kernel WiFi stack (IOSkywalkFamily 1.0 + IO80211FamilyLegacy + the **AirPortBrcmNIC plugin entry**, native Skywalk blocked) alongside AMFIPass under SIP `0xFFFF`. The only missing half is the userspace — the patched frameworks: / 日常 config 已 EFI 注入旧内核 WiFi 栈（含 AirPortBrcmNIC 插件条目、屏蔽原生 Skywalk）+ AMFIPass + SIP `0xFFFF`。只缺用户态那半——补丁框架：
 
 1. Get [OpenCore Legacy Patcher 3.0.0-rc.5](https://github.com/dortania/OpenCore-Legacy-Patcher/releases/tag/3.0.0-rc.5) (official, verified on 26.7.5) — ethernet already works (or copy the app over from another install). / 拿到官方 OCLP 3.0.0-rc.5（26.7.5 实证）——有线网此时可用（或从另一系统拷贝 app）。
+   **⚠️ Do NOT use rc.6** — known WiFi regression (missing legacycoexd + KDK; see INSTALL-LOG pit 20). Use rc.5 or wait for rc.7. / **rc.6 勿用**——WiFi 回归（缺 legacycoexd + KDK，见坑 20）。用 rc.5 或等 rc.7。
 2. Run it → **Post-Install Root Patch** → reboot when prompted. / 运行 → Post-Install Root Patch → 按提示重启。
 3. WiFi toggle now works — join your network (hidden network: Other → type SSID). / WiFi 开关恢复——加入网络（隐藏网络：其他→输入 SSID）。
 
